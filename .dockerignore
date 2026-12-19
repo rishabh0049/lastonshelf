@@ -1,0 +1,17 @@
+.git
+.evidence-private
+.local-ai
+.aws
+.codex
+.agents
+.cursor
+.claude
+dist
+**/node_modules
+**/.next
+**/out
+**/*.tsbuildinfo
+.env*
+playwright-report
+test-results
+coverage

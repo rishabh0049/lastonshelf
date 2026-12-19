@@ -1,0 +1,44 @@
+services:
+    db:
+        image: postgres:18-alpine
+        environment:
+            POSTGRES_DB: lastonshelf
+            POSTGRES_USER: lastonshelf
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lastonshelf-local-dev}
+        volumes:
+            - inventory:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U lastonshelf -d lastonshelf']
+            interval: 2s
+            timeout: 3s
+            retries: 20
+
+    migrate:
+        image: lastonshelf:local
+        build: .
+        command: ['node', 'apps/api/src/migrate.ts']
+        environment:
+            DATABASE_URL: postgresql://lastonshelf:${POSTGRES_PASSWORD:-lastonshelf-local-dev}@db:5432/lastonshelf
+        depends_on:
+            db:
+                condition: service_healthy
+
+    app:
+        image: lastonshelf:local
+        build: .
+        ports:
+            - '127.0.0.1:${PORT:-3000}:3000'
+        environment:
+            DATABASE_URL: postgresql://lastonshelf:${POSTGRES_PASSWORD:-lastonshelf-local-dev}@db:5432/lastonshelf
+            APP_SECRET: ${APP_SECRET:?Set APP_SECRET to at least 32 characters in .env}
+            APP_ORIGIN: ${APP_ORIGIN:-http://localhost:${PORT:-3000}}
+            AI_PROVIDER: ${AI_PROVIDER:-}
+            AI_MODEL: ${AI_MODEL:-}
+            GROQ_API_KEY: ${GROQ_API_KEY:-}
+            OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+
+volumes:
+    inventory:

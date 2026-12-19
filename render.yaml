@@ -1,0 +1,16 @@
+services:
+    - type: web
+      name: lastonshelf
+      runtime: docker
+      plan: free
+      region: singapore
+      dockerCommand: node apps/api/src/start.ts
+      healthCheckPath: /healthz
+      autoDeployTrigger: 'off'
+      envVars:
+          - key: APP_SECRET
+            generateValue: true
+          - key: DATABASE_URL
+            sync: false
+          - key: AI_PROVIDER
+            value: 'off'
