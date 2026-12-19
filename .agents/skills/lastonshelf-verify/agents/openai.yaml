@@ -1,0 +1,4 @@
+interface:
+  display_name: "LastOnShelf Verification"
+  short_description: "Verify LastOnShelf reliability and releases"
+  default_prompt: "Run the applicable LastOnShelf release checks and report observed results and limitations."

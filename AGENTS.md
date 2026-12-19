@@ -8,3 +8,9 @@
 - Use synthetic data in examples, tests and public demo workspaces. Keep secrets and private Codex evidence out of tracked files. Report observed results with their scope and verification command.
 - Never stage or unstage Git changes.
 
+
+## Code review rules
+
+- Flag a retry path that can repeat a wallet credit, stock debit, receipt settlement, or write a second ledger event. Safe retries retain the operation identifier and original result.
+- Flag a cursor or acknowledgment change that can skip an unseen committed operation or discard a pending receipt before authoritative confirmation.
+- Flag behavior that reissues offline selling rights because a terminal is silent, or makes checkout depend on an AI provider. A partition can strand rights; it must not create stock.
