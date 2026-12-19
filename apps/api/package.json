@@ -1,0 +1,19 @@
+{
+    "name": "@lastonshelf/api",
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "@fastify/cookie": "^11.0.0",
+        "@fastify/rate-limit": "^10.3.0",
+        "@lastonshelf/domain": "workspace:*",
+        "@lastonshelf/protocol": "workspace:*",
+        "@lastonshelf/simulator": "workspace:*",
+        "drizzle-orm": "^0.45.0",
+        "fastify": "^5.7.0",
+        "pg": "^8.16.0",
+        "zod": "^4.3.6"
+    },
+    "devDependencies": {
+        "@types/pg": "^8.15.5"
+    }
+}

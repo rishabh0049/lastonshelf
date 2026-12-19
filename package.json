@@ -1,0 +1,36 @@
+{
+    "name": "lastonshelf",
+    "version": "0.1.4",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@10.32.1",
+    "engines": {
+        "node": ">=22.18"
+    },
+    "scripts": {
+        "build": "corepack pnpm --filter @lastonshelf/web build && node scripts/build-shell.ts",
+        "start": "node --env-file-if-exists=.env apps/api/src/main.ts",
+        "demo": "node --env-file-if-exists=.env scripts/demo.ts",
+        "demo:ai": "node --env-file-if-exists=.env scripts/demo.ts --ai",
+        "db:migrate": "node --env-file-if-exists=.env apps/api/src/migrate.ts",
+        "typecheck": "tsc --noEmit && corepack pnpm --filter @lastonshelf/web typecheck",
+        "test": "vitest run --project unit",
+        "test:integration": "vitest run --project integration",
+        "test:e2e": "playwright test",
+        "test:ai": "node scripts/with-postgres.ts node --env-file-if-exists=.env scripts/verify-ai.ts",
+        "smoke:deploy": "node scripts/smoke-deployment.ts",
+        "bench": "node scripts/benchmark.ts",
+        "bench:http": "node scripts/bench-http.ts"
+    },
+    "devDependencies": {
+        "@lastonshelf/domain": "workspace:*",
+        "@lastonshelf/protocol": "workspace:*",
+        "@lastonshelf/simulator": "workspace:*",
+        "@playwright/test": "^1.59.0",
+        "@types/node": "^22.15.0",
+        "fake-indexeddb": "^6.2.4",
+        "fast-check": "^4.8.0",
+        "typescript": "~5.9.3",
+        "vitest": "^4.1.0"
+    }
+}

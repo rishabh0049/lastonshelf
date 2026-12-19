@@ -1,0 +1,10 @@
+{
+    "name": "@lastonshelf/protocol",
+    "private": true,
+    "type": "module",
+    "exports": "./src/index.ts",
+    "dependencies": {
+        "@lastonshelf/domain": "workspace:*",
+        "zod": "^4.3.6"
+    }
+}

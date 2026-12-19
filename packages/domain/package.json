@@ -1,0 +1,6 @@
+{
+    "name": "@lastonshelf/domain",
+    "private": true,
+    "type": "module",
+    "exports": "./src/index.ts"
+}

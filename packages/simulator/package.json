@@ -1,0 +1,9 @@
+{
+    "name": "@lastonshelf/simulator",
+    "private": true,
+    "type": "module",
+    "exports": "./src/index.ts",
+    "dependencies": {
+        "@lastonshelf/domain": "workspace:*"
+    }
+}
