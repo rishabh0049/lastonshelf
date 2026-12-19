@@ -169,6 +169,8 @@ The stock guarantee assumes trusted enrolled profiles with intact local data, on
 
 ## Contributing and license
 
+For Codex-assisted release checks, invoke `$lastonshelf-verify`. The repository-local [verification skill](.agents/skills/lastonshelf-verify/SKILL.md) guides the existing local and hosted checks and records their observed scope.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development, verification and issue-reporting guidance. LastOnShelf is released under the [MIT License](LICENSE). Third-party notices, including the bundled font license, remain in their respective files.
 
 Developed for the GeeksforGeeks × OpenAI Build with Codex challenge. Codex supported planning, implementation, testing, review, documentation and release verification. Cursor assisted with the remaining implementation. See the [development workflow](docs/DELIVERY.md).

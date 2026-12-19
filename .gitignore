@@ -2,7 +2,8 @@
 /.local-ai/
 /.aws/
 /.codex/
-/.agents/
+/.agents/*
+!/.agents/skills/
 /.cursor/
 /.claude/
 node_modules/
