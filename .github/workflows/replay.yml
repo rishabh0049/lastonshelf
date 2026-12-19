@@ -1,0 +1,32 @@
+name: Scheduled invariant replay
+on:
+    schedule:
+        - cron: '17 2 * * 1-5'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    replay:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                seed: [42191, 196613, 709607]
+        env:
+            REPLAY_SEED: ${{ matrix.seed }}
+            REPLAY_RUNS: '1500'
+        steps:
+            -   uses: actions/checkout@v6
+            -   uses: actions/setup-node@v6
+                with:
+                    node-version: '22'
+            -   run: corepack pnpm install --frozen-lockfile
+            -   run: corepack pnpm test tests/unit/simulator.test.ts
+            -   run: node scripts/benchmark.ts > replay-results.json
+            -   uses: actions/upload-artifact@v6
+                with:
+                    name: replay-${{ matrix.seed }}
+                    path: replay-results.json
