@@ -24,6 +24,8 @@ Suggested cashier copy for a quota shortage is “This counter can sell 0 more u
 
 Out of scope for this release are payments, accounting, offline returns, restocks after opening, automatic corrections, arbitrary public catalogs and defense against tampered or cloned terminal wallets. The P0 online checkout uses the same terminal wallet and posting path as offline checkout.
 
+The public demonstration has a finite lifetime command history. New manager mutations stop after 2,048 recorded commands per workspace, and a terminal stops accepting new server operations after 64 persisted reconciliation rejections. Exact retries continue to return their historical outcomes. Affected terminals retain unresolved local receipts for manager review. The limits bound synthetic workspace abuse without releasing outstanding selling rights.
+
 ## Measurable quality scenarios
 
 Targets apply to the named fixtures and test environments. Record observed results in the release.

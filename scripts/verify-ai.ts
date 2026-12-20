@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createApp } from '../apps/api/src/app.ts';
 import { connect, runMigrations } from '../apps/api/src/database.ts';
 import { InvestigationProviderError, modelInvestigator } from '../apps/api/src/investigation.ts';
@@ -15,7 +15,7 @@ await runMigrations(pool);
 let providerError: InvestigationProviderError | undefined;
 const app = await createApp({
     db,
-    secret: 'live-ai-synthetic-test-secret-at-least-32-characters',
+    secret: randomBytes(32).toString('hex'),
     origin,
     rateLimits: false,
     investigationModel: {

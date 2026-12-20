@@ -25,18 +25,21 @@ jobs:
             NEXT_TELEMETRY_DISABLED: '1'
             TEST_DATABASE_URL: postgresql://lastonshelf:isolated-ci-database@127.0.0.1:5432/lastonshelf_test
         steps:
-            -   uses: actions/checkout@v6
-            -   uses: actions/setup-node@v6
+            -   uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+                with:
+                    persist-credentials: false
+            -   uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
                 with:
                     node-version: '22'
             -   run: corepack pnpm install --frozen-lockfile
+            -   run: corepack pnpm audit --audit-level high
             -   run: corepack pnpm typecheck
             -   run: corepack pnpm test
             -   run: corepack pnpm test:integration
             -   run: corepack pnpm build
             -   run: corepack pnpm exec playwright install --with-deps chromium --only-shell
             -   run: corepack pnpm test:e2e
-            -   uses: actions/upload-artifact@v6
+            -   uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
                 if: failure()
                 with:
                     name: browser-verification
@@ -52,9 +55,11 @@ jobs:
         env:
             APP_SECRET: fixture-only-compose-secret-used-in-ci-2026
         steps:
-            -   uses: actions/checkout@v6
+            -   uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+                with:
+                    persist-credentials: false
             -   run: docker compose up --build --detach
-            -   uses: actions/setup-node@v6
+            -   uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
                 with:
                     node-version: '22'
             -   run: node scripts/smoke-deployment.ts http://localhost:3000 --workspace

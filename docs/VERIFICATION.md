@@ -2,6 +2,24 @@
 
 `corepack pnpm test` runs domain, IndexedDB transaction and independent replay checks. `corepack pnpm test:integration` uses an isolated PostgreSQL database and exercises the production HTTP routes. `corepack pnpm test:e2e` serves the exported app and executes the primary workflows in Playwright Chromium. Benchmarks and targeted checks have separate reproducible commands. [Measured results](BENCHMARKS.md)
 
+## Security hardening review
+
+Observed on 20 December 2026 on the hardening changes based on public commit `f72aa8e`. Adversarial application checks used disposable local PostgreSQL databases and Chromium. The hosted checks used the previously deployed release and made no inventory changes.
+
+| Check | Observed result |
+| --- | --- |
+| Frozen dependency installation, typecheck and production build | Passed; 31 offline shell assets. |
+| `corepack pnpm test` | 18 tests passed, including HTML parser and model response restrictions. |
+| `node scripts/with-postgres.ts corepack pnpm test:integration` | 19 tests passed, including authorization, cross-workspace isolation, rate identities, capacity, history limits and model abuse controls. |
+| `node scripts/with-postgres.ts corepack pnpm test:e2e` | 10 tests passed, including hostile labels rendered as text and offline and concurrency regressions. |
+| `REPLAY_SEED=<seed> REPLAY_RUNS=1500 corepack pnpm test tests/unit/simulator.test.ts` | All three scheduled seeds passed (4,500 generated schedules). |
+| `corepack pnpm audit` and `corepack pnpm audit --prod` | No known advisories reported for installed dependencies. |
+| `node scripts/with-postgres.ts corepack pnpm bench:http` | 200 submissions from 20 terminals at 174.18 ms p95, 20 duplicate retries, 20 backlog sales, zero failures. |
+| Gitleaks 8.30.1 | No findings in the proposed public source snapshot or generated browser assets. One historical finding was a synthetic test signing fixture, which is now generated at runtime. |
+| `node scripts/smoke-deployment.ts https://lastonshelf.onrender.com` | Hosted readiness, shell CSP, offline asset, anonymous access and origin rejection passed. Direct requests for environment, Git metadata and source files returned 404. |
+
+The existing GitHub CodeQL alert for incomplete script-tag filtering was addressed by standards-compliant HTML parsing and tested with case variants and malformed HTML. GitHub must rescan the updated revision to confirm alert closure. The container OS and hosted account configuration were outside the local audit scope. The hardened revision requires deployment and a new hosted smoke check before it can be considered verified on Render. See [the security model](SECURITY.md) for residual risks and deployment requirements.
+
 ## v0.1.4 independent submission review
 
 Observed on 19 December 2026 using earlier source commit `2400b4d` and the additional forecast browser regression and hosted test configuration, prior to the public repository import. Local environment: Node.js 24.24.0, pnpm 10.32.1, PostgreSQL 14.25, Playwright 1.66.0 and WSL2. The production application code is the same as the reviewed commit.
@@ -72,6 +90,12 @@ Automate this flow. A local fixture or test-only proxy may drop the acknowledgme
 | V26 | Delayed workspace loading and interactive preview | The loading skeleton remains until the request resolves, the initiating control exposes a busy state, keyboard activation changes the illustrative allocation, and the offline font is cached. | Playwright |
 | V27 | Mobile layouts, keyboard controls and selected item context | No document-level horizontal overflow at tested widths. The counter basket shortcut and minimum-sized add controls remain usable. The manager can select a forecast item and independently investigate another item. Replay results support keyboard focus. | Playwright |
 | V28 | Concurrent forecast approvals, invalid recipient, stale preview and lost acknowledgment | At most one approval succeeds per starting revision. All grants and their ledger events commit together. A reordered exact retry returns the original grant IDs; the browser's retry sends the same operation ID and each counter credits its grant once. | PostgreSQL + Playwright |
+| V29 | Forged sessions, role confusion and cross-workspace identifiers | No invitation existence lookup for an invalid session, no manager role escalation, and attempts to invoke another workspace's read/write endpoints return a scoped error without changing it. | PostgreSQL |
+| V30 | Foreign origins, oversized JSON and invalid wire fields | Reject the request before mutation. HTTPS sessions use secure cookie attributes and isolation headers. | HTTP integration |
+| V31 | Rate-limit spoofing and concurrent backend pressure | Local callers cannot vary forwarded headers to bypass limits; trusted public edge IPv6 prefixes share a budget. In-flight work is bounded until handler completion; excess requests receive retry guidance. | HTTP integration |
+| V32 | Exhausted command history and repeated rejections | Exact retries recover historical results. New manager commands or new uploads from an exhausted terminal cannot grow history; another terminal can still settle authorized receipts. | PostgreSQL |
+| V33 | Hostile labels and model responses | Browser markup remains text. Arbitrary provider output is discarded, the model cannot mutate state, cross-workspace provider budget holds, and public demo mode cannot activate inference. | Chromium + integration + unit |
+| V34 | HTML parsing and script policy generation | Hash the browser-parsed inline scripts, including uppercase tags and newline normalization; ignore comments and external scripts. | Unit + Chromium |
 
 ## Independent model and replay
 

@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
-import Fastify from 'fastify';
+import { isIP } from 'node:net';
+import Fastify, { LogController } from 'fastify';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
+import ipaddr from 'ipaddr.js';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
@@ -59,6 +61,8 @@ export type AppOptions = {
     rateLimits?: boolean;
     workspaceLimit?: number;
     investigationModel?: InvestigationModel;
+    trustRenderEdge?: boolean;
+    maxConcurrentApiRequests?: number;
 };
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -84,13 +88,44 @@ function credentials(request: FastifyRequest) {
     return { token: request.cookies[terminalCookie], installId: typeof installId === 'string' ? installId : undefined };
 }
 
+function rateLimitKey(request: FastifyRequest, trustRenderEdge: boolean): string {
+    // The free public Render service receives internet traffic through Cloudflare. Never trust caller-supplied
+    // X-Forwarded-For, and never use this edge header for authentication or for a direct/local connection.
+    const edge = request.headers['cf-connecting-ip'];
+    const address = trustRenderEdge && typeof edge === 'string' && isIP(edge) ? edge : request.ip;
+    if (!isIP(address)) return 'unknown-peer';
+    const parsed = ipaddr.process(address);
+    return parsed.kind() === 'ipv4' ? parsed.toString() : `ipv6:${parsed.toByteArray().slice(0, 8).join('.')}`;
+}
+
 export async function createApp(options: AppOptions) {
     const { db } = options;
     const expected = new URL(options.origin);
     const migrations = await migrationManifest();
     if (options.secret.length < 32) throw new Error('APP_SECRET must have at least 32 characters.');
     const key = createHash('sha256').update(options.secret).digest();
-    const app = Fastify({ logger: options.logger ?? false, bodyLimit: 32 * 1024, requestTimeout: 15_000 });
+    const app = Fastify({
+        logger: options.logger ?? false,
+        logController: new LogController({ disableRequestLogging: true }),
+        requestIdHeader: false,
+        bodyLimit: 32 * 1024,
+        requestTimeout: 15_000,
+    });
+    const maxConcurrentApiRequests = options.maxConcurrentApiRequests ?? 64;
+    if (!Number.isSafeInteger(maxConcurrentApiRequests) || maxConcurrentApiRequests < 1)
+        throw new Error('API concurrency limit must be a positive integer.');
+    let activeApiRequests = 0;
+    const withApiCapacity = async <T,>(action: () => T | Promise<T>): Promise<T> => {
+        if (activeApiRequests >= maxConcurrentApiRequests)
+            throw new RequestError(429, 'api_busy', 'Request capacity is busy. Please retry shortly.', true);
+        activeApiRequests += 1;
+        try {
+            return await action();
+        } finally {
+            // An aborted client connection does not cancel an already-started database transaction.
+            activeApiRequests -= 1;
+        }
+    };
     const cookieOptions = {
         path: '/api/v1',
         sameSite: 'strict' as const,
@@ -102,13 +137,29 @@ export async function createApp(options: AppOptions) {
     const investigate = investigator(db, options.investigationModel);
     app.register(cookie);
     if (options.rateLimits !== false)
-        app.register(rateLimit, { max: 1800, timeWindow: '1 minute', skipOnError: false });
+        app.register(rateLimit, {
+            max: 1800,
+            timeWindow: '1 minute',
+            skipOnError: false,
+            keyGenerator: (request) => rateLimitKey(request, options.trustRenderEdge === true),
+        });
     app.addHook('onRequest', async (_request, reply) => {
         reply
             .header('x-content-type-options', 'nosniff')
             .header('referrer-policy', 'no-referrer')
-            .header('x-frame-options', 'DENY');
+            .header('x-frame-options', 'DENY')
+            .header('cross-origin-resource-policy', 'same-origin')
+            .header('cross-origin-opener-policy', 'same-origin')
+            .header('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+        if (expected.protocol === 'https:') reply.header('strict-transport-security', 'max-age=31536000');
     });
+    if (options.logger)
+        app.addHook('onResponse', async (request, reply) => {
+            request.log.info(
+                { method: request.method, route: request.routeOptions.url, statusCode: reply.statusCode, elapsedMs: reply.elapsedTime },
+                'Request completed',
+            );
+        });
     app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
         if (error instanceof RequestError) {
             if (error.retryable) reply.header('retry-after', '2');
@@ -141,17 +192,25 @@ export async function createApp(options: AppOptions) {
     });
 
     app.get('/healthz', async () => ({ status: 'ok' }));
-    app.get('/readyz', async (_request, reply) => {
-        try {
-            if (!(await databaseReady(db, migrations))) return reply.code(503).send({ status: 'unavailable' });
-            return { status: 'ready' };
-        } catch {
-            return reply.code(503).send({ status: 'unavailable' });
-        }
-    });
+    app.get('/readyz', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (_request, reply) =>
+        withApiCapacity(async () => {
+            try {
+                if (!(await databaseReady(db, migrations))) return reply.code(503).send({ status: 'unavailable' });
+                return { status: 'ready' };
+            } catch {
+                return reply.code(503).send({ status: 'unavailable' });
+            }
+        }),
+    );
 
     app.register(
         async (api) => {
+            api.addHook('onRoute', (route) => {
+                const handler = route.handler;
+                route.handler = async function (request, reply) {
+                    return withApiCapacity(() => handler.call(this, request, reply));
+                };
+            });
             api.addHook('onRequest', async (request, reply) => {
                 reply.header('cache-control', 'no-store');
                 if (request.method === 'POST' && request.headers.origin !== expected.origin) {
@@ -206,10 +265,12 @@ export async function createApp(options: AppOptions) {
 
             api.register(
                 async (stores) => {
-                    stores.addHook('preHandler', async (request) => {
-                        const storeId = parse(uuid, (request.params as { storeId?: unknown }).storeId);
-                        await manager(db, request.cookies[managerCookie], storeId);
-                    });
+                    stores.addHook('preHandler', async (request) =>
+                        withApiCapacity(async () => {
+                            const storeId = parse(uuid, (request.params as { storeId?: unknown }).storeId);
+                            await manager(db, request.cookies[managerCookie], storeId);
+                        }),
+                    );
                     stores.post('/enrollment-invites', async (request, reply) => {
                         const { storeId } = parse(storeParams, request.params);
                         return sendResult(

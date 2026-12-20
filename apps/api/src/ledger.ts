@@ -7,6 +7,8 @@ import { RequestError, missing } from './errors.ts';
 
 export type OperationResult = { status: number; body: Record<string, unknown> };
 type OperationScope = { storeId: string; authorId: string; kind: string; id: string };
+export const managerOperationLimit = 2048;
+export const terminalRejectionLimit = 64;
 
 export function digest(value: string): string {
     return createHash('sha256').update(value).digest('hex');
@@ -57,6 +59,20 @@ export async function idempotent(
             throw new RequestError(409, 'operation_conflict', 'This operation ID already belongs to another request.');
         }
         return { status: previous.status, body: previous.body };
+    }
+    // All callers hold the store row lock. Bound retained command history without deleting any idempotency
+    // result, including failures. Successful sales are already bounded by immutable opening stock.
+    const limit = kind === 'sale' ? terminalRejectionLimit : managerOperationLimit;
+    const used = await first(tx, sql`
+        SELECT 1 AS full FROM operations
+        WHERE store_id = ${storeId} AND author_scope = ${authorId}
+        ${kind === 'sale' ? sql`AND command_kind = 'sale' AND response_status >= 400` : sql``}
+        LIMIT 1 OFFSET ${limit - 1}
+    `);
+    if (used) {
+        if (kind === 'sale')
+            throw new RequestError(409, 'terminal_reconciliation_limit', 'This terminal reached its reconciliation limit. Review its receipts with the manager.');
+        throw new RequestError(409, 'workspace_operation_limit', 'This synthetic workspace reached its manager operation limit.');
     }
     const result = await run();
     await tx.execute(sql`

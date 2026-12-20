@@ -45,6 +45,32 @@ test('a manager can recover an existing workspace after a failed dashboard reque
     expect(await (await page.request.get('/api/v1/demo/workspace')).json()).toEqual({ storeId });
 });
 
+test('counter and ledger labels render hostile markup as text without executing it', async ({ page, browser, baseURL }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start single-unit demo' }).click();
+    await expect(page.getByRole('heading', { name: 'Store inventory' })).toBeVisible();
+    const label = '<img src=x onerror="window.__losXss=1">';
+    const code = await invite(page, label);
+    const context = await browser.newContext();
+    try {
+        const counter = await context.newPage();
+        await provision(counter, baseURL!, code, label);
+        await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+        await expect(page.locator('#counters').getByRole('listitem').getByText(label, { exact: true })).toBeVisible();
+        await page.locator('#ledger').getByRole('listitem').filter({ hasText: 'Counter enrolled' })
+            .getByRole('button', { name: 'Open event' }).click();
+        const event = page.getByRole('region', { name: 'Selected ledger event' });
+        await event.getByText('Event data', { exact: true }).click();
+        await expect(event.locator('pre')).toContainText(JSON.stringify(label));
+        for (const target of [page, counter]) {
+            await expect(target.locator('img[src="x"]')).toHaveCount(0);
+            expect(await target.evaluate(() => '__losXss' in window)).toBe(false);
+        }
+    } finally {
+        await context.close();
+    }
+});
+
 test('a rejected invite can be replaced and clearing a funded counter wallet cannot restore rights', async ({
     page,
     browser,
