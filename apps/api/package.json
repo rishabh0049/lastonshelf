@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "dependencies": {
-        "@fastify/cookie": "^11.0.0",
+        "@fastify/cookie": "^11.1.6",
         "@fastify/rate-limit": "^10.3.0",
         "@lastonshelf/domain": "workspace:*",
         "@lastonshelf/protocol": "workspace:*",
