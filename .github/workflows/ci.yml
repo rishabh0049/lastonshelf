@@ -63,6 +63,15 @@ jobs:
                 with:
                     node-version: '22'
             -   run: node scripts/smoke-deployment.ts http://localhost:3000 --workspace
+            -   name: Scan the production container image
+                run: |
+                    scan_dir=$(mktemp -d)
+                    curl --fail --location --retry 3 --silent --show-error \
+                        https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+                        --output "$scan_dir/trivy.tar.gz"
+                    printf '%s  %s\n' 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6' "$scan_dir/trivy.tar.gz" | sha256sum --check -
+                    tar --extract --gzip --file "$scan_dir/trivy.tar.gz" --directory "$scan_dir" trivy
+                    "$scan_dir/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --no-progress --timeout 5m --exit-code 1 lastonshelf:local
             -   run: docker compose logs
                 if: failure()
             -   run: docker compose down --volumes
