@@ -28,6 +28,9 @@ importers:
             fast-check:
                 specifier: ^4.8.0
                 version: 4.11.0
+            parse5:
+                specifier: 8.1.1
+                version: 8.1.1
             typescript:
                 specifier: ~5.9.3
                 version: 5.9.3
@@ -58,6 +61,9 @@ importers:
             fastify:
                 specifier: ^5.7.0
                 version: 5.12.10
+            ipaddr.js:
+                specifier: 2.5.0
+                version: 2.5.0
             pg:
                 specifier: ^8.16.0
                 version: 8.23.1
@@ -1291,6 +1297,13 @@ packages:
             }
         engines: { node: '>=10.13.0' }
 
+    entities@9.0.0:
+        resolution:
+            {
+                integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==,
+            }
+        engines: { node: ">=20.19.0" }
+
     es-module-lexer@2.3.2:
         resolution:
             {
@@ -1633,6 +1646,12 @@ packages:
                 integrity: sha512-0eJJY6hXLGf1udHwfNftBqH+g73EU4B504nZeKpz1sYRKafAghwxEJunB2O7rDZkL4PGfsMVnTXZ2EjibbqcsA==,
             }
         engines: { node: '>=14.0.0' }
+
+    parse5@8.1.1:
+        resolution:
+            {
+                integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==,
+            }
 
     pathe@2.0.3:
         resolution:
@@ -2651,6 +2670,8 @@ snapshots:
             graceful-fs: 4.2.12
             tapable: 2.3.6
 
+    entities@9.0.0: {}
+
     es-module-lexer@2.3.2: {}
 
     estree-walker@3.0.3:
@@ -2841,6 +2862,10 @@ snapshots:
     obug@2.2.1: {}
 
     on-exit-leak-free@2.1.2: {}
+
+    parse5@8.1.1:
+        dependencies:
+            entities: 9.0.0
 
     pathe@2.0.3: {}
 

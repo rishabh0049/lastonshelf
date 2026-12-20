@@ -6,7 +6,7 @@ LastOnShelf serves the PWA and API on one origin. Use the free Render and Neon s
 
 1. In [Neon](https://console.neon.tech/), create a dedicated **Free** project in **AWS Asia Pacific (Singapore)** and select PostgreSQL 18. In **Connect**, turn connection pooling off and copy the direct database URL. For this Node PostgreSQL driver, change `sslmode=require` to `sslmode=verify-full` in the URL and keep the other parameters. Treat the whole URL as a password.
 2. Push the release source, including `render.yaml`, to a GitHub repository accessible to you. In the [Render Dashboard](https://dashboard.render.com/), choose **New → Blueprint** and connect that repository. Check that the only service is a **Free** Docker web service in **Singapore**.
-3. Paste the Neon URL directly into Render's `DATABASE_URL` field and deploy. Render generates `APP_SECRET`; leave `AI_PROVIDER` set to `off` and do not add `GROQ_API_KEY` or `OPENAI_API_KEY` for the public demo. Startup runs `node apps/api/src/start.ts`: it uses Render's HTTPS URL as `APP_ORIGIN` when that variable is unset, applies migrations, then serves requests. Later updates use **Manual Deploy** after CI passes. If a Blueprint change does not appear, use **Manual sync** on the Blueprint, then deploy.
+3. Paste the Neon URL directly into Render's `DATABASE_URL` field and deploy. Render generates `APP_SECRET`; the Blueprint sets `LASTONSHELF_PUBLIC_DEMO=1` and `AI_PROVIDER=off`. Keep `GROQ_API_KEY` and `OPENAI_API_KEY` out of the public service. The demo flag prevents model activation and enables the free Render public-edge rate-limit identity. Startup runs `node apps/api/src/start.ts`: it uses Render's HTTPS URL as `APP_ORIGIN` when that variable is unset, applies migrations, then serves requests. Later updates use **Manual Deploy** after CI passes. If a Blueprint change does not appear, use **Manual sync** on the Blueprint, then deploy.
 4. Open the assigned `onrender.com` URL to wake the service, then run [the acceptance checks below](#acceptance-on-the-hosted-url). Finish with the full offline checkout walkthrough in two separate browser profiles on that URL. The public sandbox stays keyless. Live GPT answers need a local setup of this repository and a server-side API key; follow the [README AI section](../README.md#ai-features).
 
 [Render Free](https://render.com/docs/free) sleeps after 15 idle minutes and takes about a minute to wake. Without a payment method, exceeding included usage can suspend the service or block new builds instead of billing. The [Neon Free plan](https://neon.com/pricing) has monthly compute and transfer limits, but does not expire after 30 days like Render's free database. The Blueprint uses `/healthz` for routine platform probes to avoid polling Neon; `/readyz` is still checked by the deployment smoke test. Keep a local recording as a backup for judging.
@@ -21,9 +21,10 @@ LastOnShelf serves the PWA and API on one origin. Use the free Render and Neon s
    APP_SECRET=<first-generated-hex-secret>
    POSTGRES_PASSWORD=<second-generated-hex-secret>
    PORT=3000
+   LASTONSHELF_PUBLIC_DEMO=1
    ```
 
-   For an unrestricted public judge link, leave GPT keys unset so visitors cannot exhaust your shared quota. The app still explains recorded inventory in verified-facts mode. For a live recording or controlled demo, set `AI_PROVIDER=groq` and `GROQ_API_KEY` on the server only. Run `corepack pnpm test:ai` against that provider before judging. Do not copy your local `.env` into a source archive or image.
+   For an unrestricted public judge link, keep the public demo flag enabled and leave GPT keys unset. The app explains recorded inventory in verified-facts mode. For a private live recording or controlled demo, set `LASTONSHELF_PUBLIC_DEMO=0`, `AI_PROVIDER=groq` and `GROQ_API_KEY` on the server only. Run `corepack pnpm test:ai` against that provider before judging. Do not copy your local `.env` into a source archive or image.
 3. Validate the configuration without printing runtime secrets, then start the stack:
 
    ```sh

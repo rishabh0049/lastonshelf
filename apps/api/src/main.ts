@@ -13,6 +13,7 @@ const app = await createApp({
     secret: APP_SECRET,
     staticRoot: fileURLToPath(new URL('../../web/out/', import.meta.url)),
     logger: true,
+    trustRenderEdge: process.env.LASTONSHELF_PUBLIC_DEMO === '1' && Boolean(process.env.RENDER_EXTERNAL_URL),
     investigationModel: modelInvestigator(process.env),
 });
 

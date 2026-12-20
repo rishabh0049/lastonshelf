@@ -162,13 +162,21 @@ async function collectFacts(
 
 export function investigator(db: Database, model?: InvestigationModel) {
     let active = 0;
+    let globalEnd = 0;
+    let globalUsed = 0;
     const windows = new Map<string, { end: number; used: number }>();
     const mayCall = (storeId: string) => {
         const now = Date.now();
+        if (globalEnd <= now) {
+            globalEnd = now + 60_000;
+            globalUsed = 0;
+        }
+        if (globalUsed >= 20) return false;
         const limit = windows.get(storeId);
         if (limit && limit.end > now) {
             if (limit.used >= 10) return false;
             limit.used += 1;
+            globalUsed += 1;
             return true;
         }
         if (windows.size >= 1024) {
@@ -176,6 +184,7 @@ export function investigator(db: Database, model?: InvestigationModel) {
             if (windows.size >= 1024) return false;
         }
         windows.set(storeId, { end: now + 60_000, used: 1 });
+        globalUsed += 1;
         return true;
     };
     return async (
@@ -246,6 +255,7 @@ export function investigator(db: Database, model?: InvestigationModel) {
 }
 
 export function modelInvestigator(environment: NodeJS.ProcessEnv): InvestigationModel | undefined {
+    if (environment.LASTONSHELF_PUBLIC_DEMO === '1') return undefined;
     const groqKey = environment.GROQ_API_KEY?.trim();
     const provider = environment.AI_PROVIDER?.trim() || (groqKey ? 'groq' : 'openai');
     if (provider !== 'groq' && provider !== 'openai') return undefined;

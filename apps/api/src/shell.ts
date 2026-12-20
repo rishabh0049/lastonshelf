@@ -26,7 +26,7 @@ export async function exposeShell(app: FastifyInstance, root: string): Promise<v
         const policy =
             !file.endsWith('.html') ?
                 undefined
-            :   `default-src 'self'; script-src 'self' ${(hashes[file] ?? []).join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
+            :   `default-src 'self'; script-src 'self' ${(hashes[file] ?? []).join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'self'`;
         const asset = {
             filename: join(root, file),
             type,

@@ -14,3 +14,5 @@ services:
             sync: false
           - key: AI_PROVIDER
             value: 'off'
+          - key: LASTONSHELF_PUBLIC_DEMO
+            value: '1'

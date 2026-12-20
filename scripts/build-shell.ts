@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inlineScriptHashes } from './html-script-hashes.ts';
 
 const out = new URL('../apps/web/out/', import.meta.url);
 const root = fileURLToPath(out);
@@ -20,13 +21,7 @@ const build = createHash('sha256');
 const hashes: Record<string, string[]> = {};
 for (const path of paths.filter((item) => item.endsWith('.html'))) {
     const html = await readFile(new URL(`.${path}`, out), 'utf8');
-    hashes[path] = [
-        ...new Set(
-            Array.from(html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g), (match) => match[1])
-                .filter(Boolean)
-                .map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`),
-        ),
-    ];
+    hashes[path] = inlineScriptHashes(html);
 }
 await writeFile(new URL('web-assets.json', out), JSON.stringify({ files: [...selected, '/sw.js'], hashes }));
 

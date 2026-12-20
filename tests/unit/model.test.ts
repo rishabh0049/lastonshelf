@@ -83,4 +83,21 @@ describe('model transport contracts', () => {
         await expect(model?.generate(input)).resolves.toBeNull();
         await expect(model?.generate(input)).rejects.toThrow('HTTP 429');
     });
+
+    it('never configures a model in public demo mode even when credentials are present', () => {
+        expect(modelInvestigator({ LASTONSHELF_PUBLIC_DEMO: '1', AI_PROVIDER: 'groq', GROQ_API_KEY: 'fixture-key' })).toBeUndefined();
+        expect(modelInvestigator({ LASTONSHELF_PUBLIC_DEMO: '1', AI_PROVIDER: 'openai', OPENAI_API_KEY: 'fixture-key' })).toBeUndefined();
+    });
+
+    it('uses a fixed provider origin, refuses redirects and rejects oversized provider responses', async () => {
+        const fetch = vi.fn(async (url: URL, options: RequestInit) => {
+            expect(url.href).toBe('https://api.groq.com/openai/v1/chat/completions');
+            expect(options.redirect).toBe('error');
+            return new Response('x'.repeat(64_001));
+        });
+        vi.stubGlobal('fetch', fetch);
+        const model = modelInvestigator({ GROQ_API_KEY: 'fixture-groq' });
+        await expect(model?.generate(input)).rejects.toThrow('Model response exceeds the limit');
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
 });

@@ -13,6 +13,7 @@ export function replayRunner(maxActive = 2) {
         try {
             const running = new Worker(new URL('./replay-worker.ts', import.meta.url), {
                 workerData: { scenario, seed },
+                env: {},
                 resourceLimits: { maxOldGenerationSizeMb: 48, stackSizeMb: 4 },
             });
             worker = running;

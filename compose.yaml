@@ -32,6 +32,7 @@ services:
             DATABASE_URL: postgresql://lastonshelf:${POSTGRES_PASSWORD:-lastonshelf-local-dev}@db:5432/lastonshelf
             APP_SECRET: ${APP_SECRET:?Set APP_SECRET to at least 32 characters in .env}
             APP_ORIGIN: ${APP_ORIGIN:-http://localhost:${PORT:-3000}}
+            LASTONSHELF_PUBLIC_DEMO: ${LASTONSHELF_PUBLIC_DEMO:-0}
             AI_PROVIDER: ${AI_PROVIDER:-}
             AI_MODEL: ${AI_MODEL:-}
             GROQ_API_KEY: ${GROQ_API_KEY:-}

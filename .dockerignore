@@ -12,6 +12,7 @@ dist
 **/out
 **/*.tsbuildinfo
 .env*
+**/.env*
 playwright-report
 test-results
 coverage

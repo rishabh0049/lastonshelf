@@ -224,11 +224,16 @@ export async function issueInvite(
     };
     if (Date.parse(expiresAt) <= Date.now())
         return problem(410, 'invite_expired', 'Create a new invite for this counter.');
-    return { status: 201, body: { enrollmentId, expiresAt, ticket: decryptTicket(sealed, key) } };
+    try {
+        return { status: 201, body: { enrollmentId, expiresAt, ticket: decryptTicket(sealed, key) } };
+    } catch {
+        // A rotated deployment secret cannot recover an earlier sealed invite.
+        return problem(410, 'invite_expired', 'Create a new invite for this counter.');
+    }
 }
 
 export async function claimTerminal(db: Database, raw: string | undefined, command: Claim): Promise<Provisioned> {
-    if (!raw) throw unauthorized();
+    if (!raw || (await session(db, raw)).role !== 'terminal') throw unauthorized();
     const ticketHash = digest(command.ticket);
     const target = await first<{ storeId: string }>(
         db,
