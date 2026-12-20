@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS base
+FROM node:25-bookworm-slim AS base
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 RUN corepack enable
@@ -19,7 +19,7 @@ RUN pnpm build
 FROM manifests AS production-deps
 RUN pnpm --filter @lastonshelf/api... install --prod --frozen-lockfile
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:25-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=production-deps /app/node_modules ./node_modules
