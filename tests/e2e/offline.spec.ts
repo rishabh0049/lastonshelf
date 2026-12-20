@@ -56,7 +56,12 @@ test('counter and ledger labels render hostile markup as text without executing 
         const counter = await context.newPage();
         await provision(counter, baseURL!, code, label);
         await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-        await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+        await expect(page.locator('#counters').getByRole('listitem').getByText(label, { exact: true })).toBeVisible();
+        await page.locator('#ledger').getByRole('listitem').filter({ hasText: 'Counter enrolled' })
+            .getByRole('button', { name: 'Open event' }).click();
+        const event = page.getByRole('region', { name: 'Selected ledger event' });
+        await event.getByText('Event data', { exact: true }).click();
+        await expect(event.locator('pre')).toContainText(JSON.stringify(label));
         for (const target of [page, counter]) {
             await expect(target.locator('img[src="x"]')).toHaveCount(0);
             expect(await target.evaluate(() => '__losXss' in window)).toBe(false);
