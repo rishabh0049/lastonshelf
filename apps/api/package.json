@@ -4,7 +4,7 @@
     "type": "module",
     "dependencies": {
         "@fastify/cookie": "^11.0.0",
-        "@fastify/rate-limit": "^10.3.0",
+        "@fastify/rate-limit": "^11.3.0",
         "@lastonshelf/domain": "workspace:*",
         "@lastonshelf/protocol": "workspace:*",
         "@lastonshelf/simulator": "workspace:*",
