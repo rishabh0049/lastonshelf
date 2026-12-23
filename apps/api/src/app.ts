@@ -136,13 +136,17 @@ export async function createApp(options: AppOptions) {
     const replay = replayRunner();
     const investigate = investigator(db, options.investigationModel);
     app.register(cookie);
+    // Await the plugin: routes declared before it loads are never limited.
     if (options.rateLimits !== false)
-        app.register(rateLimit, {
+        await app.register(rateLimit, {
             max: 1800,
             timeWindow: '1 minute',
             skipOnError: false,
             keyGenerator: (request) => rateLimitKey(request, options.trustRenderEdge === true),
         });
+    // Workspaces are retained for days, so bound how many one address can create.
+    const workspaceQuota =
+        options.rateLimits === false ? undefined : app.createRateLimit({ max: 20, timeWindow: '1 day' });
     app.addHook('onRequest', async (_request, reply) => {
         reply
             .header('x-content-type-options', 'nosniff')
@@ -229,6 +233,9 @@ export async function createApp(options: AppOptions) {
                     } catch (error) {
                         if (!(error instanceof RequestError) || error.code !== 'session_required') throw error;
                     }
+                    const quota = await workspaceQuota?.(request);
+                    if (quota && 'isExceeded' in quota && quota.isExceeded)
+                        throw new RequestError(429, 'workspace_quota', 'Daily demo workspace limit reached. Try again later.');
                     const created = await createWorkspace(db, input.scenario, options.workspaceLimit);
                     reply.setCookie(managerCookie, created.raw, cookieOptions);
                     return reply.code(201).send({ storeId: created.storeId, revision: created.revision });
