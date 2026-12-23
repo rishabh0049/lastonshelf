@@ -2,6 +2,8 @@
 
 **Claim:** Two disconnected counters cannot both sell the last unit when only one counter owns the selling right. Confirming a retried receipt does not post it twice. The stock bound assumes trusted profiles with intact browser storage.
 
+> **Note:** The public sandbox runs on Render's free tier and sleeps after 15 idle minutes. Waking takes about a minute, so open it before starting a demo or recording.
+
 Open the public sandbox at [https://lastonshelf.onrender.com](https://lastonshelf.onrender.com), or run Node.js and the PostgreSQL server binaries locally:
 
 ```sh
