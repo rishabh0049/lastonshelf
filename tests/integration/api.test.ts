@@ -209,6 +209,34 @@ describe('HTTP and real PostgreSQL', () => {
         }
     });
 
+    it('limits the health routes and daily workspace creation per address', async () => {
+        const app = await createApp({ db: database.db, secret, origin });
+        try {
+            const ready = await app.inject({ url: '/readyz' });
+            expect(ready.headers['x-ratelimit-limit']).toBe('60');
+            expect((await app.inject({ url: '/healthz' })).headers['x-ratelimit-limit']).toBe('1800');
+
+            vi.useFakeTimers({ toFake: ['Date'] });
+            const create = () =>
+                app.inject({
+                    method: 'POST', url: '/api/v1/demo/workspaces', payload: { scenario: 'last-unit' },
+                    headers: { origin },
+                });
+            for (let attempt = 0; attempt < 20; attempt += 1) {
+                // Step past the one-minute burst window.
+                if (attempt % 10 === 0) vi.setSystemTime(Date.now() + 61_000);
+                expect((await create()).statusCode).toBe(201);
+            }
+            vi.setSystemTime(Date.now() + 61_000);
+            const refused = await create();
+            expect(refused.statusCode).toBe(429);
+            expect(refused.json().code).toBe('workspace_quota');
+        } finally {
+            vi.useRealTimers();
+            await app.close();
+        }
+    });
+
     it('bounds concurrent backend work and frees capacity after the operation completes', async () => {
         const store = await workspace();
         let entered!: () => void;
