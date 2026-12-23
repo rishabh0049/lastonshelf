@@ -10,6 +10,8 @@ LastOnShelf is a TypeScript inventory engine for retail counters that reserve it
 
 [Live demo](https://lastonshelf.onrender.com) · [Judge walkthrough](docs/JUDGE_DEMO.md) · [Architecture](docs/ARCHITECTURE.md) · [Build with Codex](docs/DELIVERY.md)
 
+> **Note:** The live demo runs on Render's free tier, which [sleeps after 15 idle minutes](https://render.com/docs/free). The first visit after that can take about a minute to load while the service wakes. Later requests skip this delay while it stays awake.
+
 ![Replay lab comparing allocation strategies on held-out demand](docs/replay-demo.png)
 
 ## Engineering highlights
